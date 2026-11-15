@@ -8,20 +8,20 @@ const art = (name: string) => `${import.meta.env.BASE_URL}assets/skin/${name}.we
 
 /** PDF 3.1 symbol payout (values for 5 / 4 / 3 matching reels). */
 const PAYTABLE: [string, string, [number, number, number]][] = [
-  ['glyph_fa', '發財', [100, 60, 15]],
-  ['glyph_zhong', '紅中', [80, 40, 10]],
-  ['glyph_bai', '白板', [60, 20, 8]],
-  ['glyph_wan8', '八萬', [40, 15, 6]],
-  ['glyph_tong5', '五筒', [20, 10, 4]],
-  ['glyph_suo5', '五條', [20, 10, 4]],
-  ['glyph_tong2', '二筒', [10, 5, 2]],
-  ['glyph_suo2', '二條', [10, 5, 2]],
+  ['glyph_fa', '天守', [100, 60, 15]],
+  ['glyph_zhong', '兜', [80, 40, 10]],
+  ['glyph_bai', '鐵炮', [60, 20, 8]],
+  ['glyph_wan8', '飛車', [40, 15, 6]],
+  ['glyph_tong5', '角行', [20, 10, 4]],
+  ['glyph_suo5', '桂馬', [20, 10, 4]],
+  ['glyph_tong2', '香車', [10, 5, 2]],
+  ['glyph_suo2', '步兵', [10, 5, 2]],
 ]
 
 const tile = (glyph: string, gold = false) =>
   `<span class="hp-tile${gold ? ' gold' : ''}"><img src="${art(gold ? 'tile_gold' : 'tile_white')}" alt=""><img class="g" src="${art(glyph)}" alt=""></span>`
 const wild = `<span class="hp-wild"><img class="ingot" src="${art('ingot')}" alt=""><img class="word" src="${art('text_wild')}" alt="WILD"></span>`
-const hu = `<img class="hp-hu" src="${art('glyph_hu')}" alt="胡">`
+const hu = `<img class="hp-hu" src="${art('glyph_hu')}" alt="能面">`
 const mult = (values: number[]) => `<div class="hp-mults">${values.map((v) => `<img src="${art(`mult_x${v}`)}" alt="x${v}">`).join('')}</div>`
 
 /** 5×4 dot grid illustrating ways: `rows[col]` lists the winning rows (0–3) on each reel. */
@@ -34,8 +34,8 @@ const paytablePage = `
   <section>
     <h3>符號賠付</h3>
     <div class="hp-specials">
-      <div>${wild}<p><b>百搭 WILD</b>可替代除了 SCATTER（胡）以外的所有符號。</p></div>
-      <div>${hu}<p><b>SCATTER（胡）</b>任意位置出現 3 個即觸發免費遊戲。</p></div>
+      <div>${wild}<p><b>百搭 WILD</b>可替代除了 SCATTER（能面）以外的所有符號。</p></div>
+      <div>${hu}<p><b>SCATTER（能面）</b>任意位置出現 3 個即觸發免費遊戲。</p></div>
     </div>
     <div class="hp-pays">${PAYTABLE.map(([glyph, name, [p5, p4, p3]]) => `
       <div class="hp-pay">${tile(glyph)}<dl><dt>${name}</dt><dd><span>5</span>${p5}</dd><dd><span>4</span>${p4}</dd><dd><span>3</span>${p3}</dd></dl></div>`).join('')}

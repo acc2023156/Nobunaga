@@ -36,6 +36,9 @@ const CELL_HEIGHT = 169 * ART_SCALE
 /** Art-space centre of the tile image mapped into cell space (face starts at art x=8, y=2). */
 const TILE_CENTER_X = (79.5 - 8) * ART_SCALE
 const TILE_CENTER_Y = (94 - 2) * ART_SCALE
+/** Centre of the WILD crest in the cell (the WILD lettering sits over its lower part). */
+const WILD_CREST_Y = 42
+const PICTURE_SYMBOLS: ReadonlySet<string> = new Set(['fa', 'zhong', 'bai'])
 const PITCH_Y = 89.5
 const GRID_X = (BOARD_WIDTH - (PITCH_X * (REEL_COLUMNS - 1) + CELL_WIDTH)) / 2
 const GRID_Y = 24
@@ -162,8 +165,9 @@ export class ReelGrid extends Container {
     view.tile.scale.set(ART_SCALE)
     view.ingot = new Sprite(skin().ingot)
     view.ingot.anchor.set(.5)
+    // WILD: round 織田木瓜 crest filling the cell, the WILD lettering across its lower part.
     view.ingot.scale.set(74 / skin().ingot.width)
-    view.ingot.position.set(CELL_WIDTH / 2, 60)
+    view.ingot.position.set(CELL_WIDTH / 2, WILD_CREST_Y)
     view.glyph = new Sprite()
     view.glyph.anchor.set(.5)
     // Win highlight from the reference effect sheet: inner glow on the face plus a gold outline.
@@ -260,11 +264,13 @@ export class ReelGrid extends Container {
     view.twinkles.visible = state.symbol === 'wild'
     if (state.symbol === 'wild') {
       view.glyph.texture = textures.text_wild
-      this.fitGlyph(view.glyph, 74, 38, 26)
+      this.fitGlyph(view.glyph, 72, 30, WILD_CREST_Y + 30)
       return
     }
     view.glyph.texture = textures[GLYPHS[state.symbol]]
     if (state.symbol === 'scatter') this.fitGlyph(view.glyph, 80, 90, CELL_HEIGHT / 2 - 1)
+    // Picture pieces (天守 兜 鐵炮) fill more of the piece than the two-character brush pieces.
+    else if (PICTURE_SYMBOLS.has(state.symbol)) this.fitGlyph(view.glyph, 64, state.gold ? 58 : 66, state.gold ? 41 : 45)
     else this.fitGlyph(view.glyph, 52, state.gold ? 58 : 64, state.gold ? 40 : 42)
   }
 
@@ -937,7 +943,7 @@ export class ReelGrid extends Container {
       const morph = new Sprite(goldFrames[3])
       morph.anchor.set(.5)
       morph.blendMode = 'add'
-      morph.position.set(x, y + CELL_HEIGHT * .12)
+      morph.position.set(x, this.slotY(slot) + WILD_CREST_Y)
       this.fxLayer.addChild(fill, morph)
       return { col, slot, x, y, fill, morph, halo }
     })

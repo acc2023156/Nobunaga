@@ -26,8 +26,8 @@
 .hp-tile img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .hp-tile img.g { inset: 9% 22% 22% 22%; width: 56%; height: 69%; object-fit: contain; }
 .hp-wild { position: relative; display: inline-block; width: 64px; height: 60px; flex: none; }
-.hp-wild .ingot { position: absolute; left: 6%; bottom: 0; width: 88%; }
-.hp-wild .word { position: absolute; left: 0; top: 2px; width: 100%; }
+.hp-wild .ingot { position: absolute; left: 3%; top: 0; width: 94%; }
+.hp-wild .word { position: absolute; left: 4%; bottom: 0; width: 92%; }
 .hp-hu { width: 56px; height: 62px; object-fit: contain; flex: none; filter: drop-shadow(0 0 6px #ff8a2a); }
 .hp-hu.small { width: 30px; height: 34px; vertical-align: middle; }
 
