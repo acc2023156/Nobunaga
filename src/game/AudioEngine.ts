@@ -18,6 +18,12 @@ type Bank = 'general_audio' | 'vox'
 
 const audioUrl = (file: string) => `${import.meta.env.BASE_URL}assets/pgsoft-reference/audio/audio/mp3/${file}`
 
+/** GD 共用「音源」（GD_Lobby/music/gd-audio.js，index.html 載入）：音效音量、音樂讓出／接回。 */
+type GDAudio = { sfx: number; music: number; hold?: () => Promise<boolean>; release?: () => void }
+const gdAudio = () => (window as { GDAudio?: GDAudio }).GDAudio
+/** 遊戲音效音量（GD 音源的「音效音量」；沒有載入音源時 1） */
+const sfxVolume = () => gdAudio()?.sfx ?? 1
+
 /** Minimum gap between repeats of one cue; the reference plays one landing cue per settle. */
 const THROTTLE_MS: Partial<Record<SoundName, number>> = { reelStop: 70, turboStop: 250, tileClear: 400 }
 
@@ -28,6 +34,8 @@ const THROTTLE_MS: Partial<Record<SoundName, number>> = { reelStop: 70, turboSto
 export class AudioEngine {
   private context?: AudioContext
   private music?: HTMLAudioElement
+  /** 免費遊戲期間是否讓出了 GD 共用音樂 */
+  private musicHeld = false
   private readonly buffers = new Map<Bank, Promise<AudioBuffer>>()
   private activeVoice?: AudioBufferSourceNode
   private readonly looping = new Map<SoundName, AudioBufferSourceNode>()
@@ -62,11 +70,13 @@ export class AudioEngine {
       const buffer = await this.load(bank)
       // Never play a stale cue after a slow first download.
       if (performance.now() - requested > 600) return
+      const level = sfxVolume()
+      if (!level) return
       const context = this.getContext()
       const source = context.createBufferSource()
       const gain = context.createGain()
       source.buffer = buffer
-      gain.gain.value = options.volume ?? .7
+      gain.gain.value = (options.volume ?? .7) * level
       source.connect(gain).connect(context.destination)
       if (options.voice) { this.activeVoice?.stop(); this.activeVoice = source }
       if (options.key) { this.looping.get(options.key)?.stop(); this.looping.set(options.key, source) }
@@ -131,17 +141,35 @@ export class AudioEngine {
   bigWinEnd() { this.stop('bigWinMain'); this.sound('bigWinEnd', .8) }
   bigWinReturn() { this.sound('bigWinReturn') }
 
+  /**
+   * 背景音樂。有 GD 共用音源時同 GD SLOT：主遊戲播共用歌單（遊戲不放自己的主遊戲音樂）；
+   * 免費遊戲讓出共用音樂（音效、音樂都有音量時）改放自己的免費遊戲音樂，回主遊戲再接著播。
+   * 沒有音源（單獨開本機或 github.io 讀不到）時照舊播遊戲自己的兩首。
+   */
   playMusic(freeMode = false) {
     this.warmUp()
+    const shared = gdAudio()
+    if (shared && !freeMode) {
+      this.music?.pause()
+      this.music = undefined
+      if (this.musicHeld) { this.musicHeld = false; shared.release?.() }
+      return
+    }
+    if (shared && freeMode && !this.musicHeld && shared.hold && shared.sfx && shared.music) {
+      this.musicHeld = true
+      void shared.hold()
+    }
     const file = freeMode ? 'bgm_bonus_loop.mp3' : 'bgm_mg.mp3'
+    const volume = .22 * sfxVolume()
     if (this.music?.src.endsWith(file)) {
-      void this.music.play().catch(() => undefined)
+      this.music.volume = volume
+      if (volume) void this.music.play().catch(() => undefined)
       return
     }
     this.music?.pause()
     this.music = new Audio(audioUrl(file))
     this.music.loop = true
-    this.music.volume = .22
-    void this.music.play().catch(() => undefined)
+    this.music.volume = volume
+    if (volume) void this.music.play().catch(() => undefined)
   }
 }

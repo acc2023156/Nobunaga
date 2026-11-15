@@ -7,7 +7,20 @@
     <title>魔王信長</title>
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app">
+      <!-- GD 共用「音源」（和大廳、GD SLOT 同一個彈窗：專輯、歌單、音樂與音效音量） -->
+      <button class="gd-audio-btn" type="button" data-gd-audio aria-label="音源">🎵</button>
+    </div>
+    <script>
+      // 共用音源：gdclub.cc 上同網址載入（/GD_Lobby/ 由 gdclub-web 轉發），其他網址（github.io、本機）讀 GitHub Pages
+      (() => {
+        const s = document.createElement('script')
+        const host = /(^|\.)gdclub\.cc$/.test(location.hostname) ? '' : 'https://acc2023156.github.io'
+        s.src = host + '/GD_Lobby/music/gd-audio.js?v=2'
+        s.defer = true
+        document.head.appendChild(s)
+      })()
+    </script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

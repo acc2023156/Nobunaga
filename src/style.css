@@ -1,6 +1,6 @@
 :root {
   font-family: Arial, sans-serif;
-  background: #173f2f;
+  background: #0d0a14;
   color: #fff;
   --viewport-width: 100vw;
   --viewport-height: 100dvh;
@@ -19,14 +19,31 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #173f2f var(--backplate-image, none) center center / cover no-repeat;
+  background: #0d0a14;
 }
+/* Side backdrop (landscape): the 魔王信長 title fills the left of the game, Nobunaga the right.
+   Each panel covers its side of the screen (plus a little under the game so no gap shows) and
+   keeps its subject in view at any width; --app-width is set by fitCanvas() in main.ts. */
+body::before,
 body::after {
   content: '';
   position: fixed;
-  inset: 0;
+  top: 0;
+  bottom: 0;
+  width: calc((100vw - var(--app-width, 0px)) / 2 + 24px);
   pointer-events: none;
-  background: radial-gradient(circle at center, transparent 20%, rgba(4, 34, 23, .22) 100%);
+}
+body::before {
+  left: 0;
+  background:
+    linear-gradient(90deg, transparent 72%, rgba(10, 6, 16, .55)),
+    var(--side-left, none) 50% 50% / cover no-repeat;
+}
+body::after {
+  right: 0;
+  background:
+    linear-gradient(270deg, transparent 72%, rgba(10, 6, 16, .55)),
+    var(--side-right, none) 28% 50% / cover no-repeat;
 }
 #app {
   position: relative;
@@ -49,16 +66,20 @@ canvas {
   user-select: none;
 }
 
-body::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(circle at 50% 45%, transparent 20%, rgba(35, 0, 0, .28) 100%);
+/* GD 共用「音源」鈕：和畫布上的返回、說明鈕同一組（GD SLOT 共通模組：外徑 40、邊線 2、金框 70%、深色底）。
+   畫布座標 (346, 27) 置中；--s＝畫面縮放、--top＝場景往下讓出的高度（main.ts 設定）。 */
+.gd-audio-btn {
+  position: absolute; z-index: 4;
+  top: calc(var(--s, 1) * (var(--top, 0) + 7) * 1px); left: calc(var(--s, 1) * 326px);
+  width: calc(var(--s, 1) * 40px); height: calc(var(--s, 1) * 40px); padding: 0;
+  border-radius: 50%; border: calc(var(--s, 1) * 2px) solid rgba(226, 176, 79, .7); background: rgba(30, 18, 6, .82);
+  color: #fff; font-size: calc(var(--s, 1) * 17px); line-height: 1; cursor: pointer;
 }
+.gd-audio-btn.off { opacity: .65; }
+.gd-audio-btn.hidden { visibility: hidden; }
 
 /* Portrait browsers have a much wider visible ratio than the game artwork.
-   Fill the live visual viewport so browser bars never reveal the side backplate. */
+   Fill the live visual viewport so browser bars never reveal the side backdrop. */
 @media (orientation: portrait) {
   body {
     width: var(--viewport-width);
@@ -68,7 +89,7 @@ body::after {
     background: #7d201d;
   }
 
-  body::after { display: none; }
+  body::before, body::after { display: none; }
 
   #app {
     margin: 0 auto;

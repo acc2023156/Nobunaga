@@ -1,11 +1,9 @@
 import './style.css'
-import './feature-center.css'
 import { Application, Assets } from 'pixi.js'
 import { GAME_HEIGHT, GAME_WIDTH } from './game/config'
 import { GameScene } from './game/GameScene'
 import { loadDeferredSkin, loadSkin, skinUrl, skinUrls } from './game/skin'
 import { registerClientCache, seedClientCache } from './game/clientCache'
-import { createFeatureCenter } from './ui/featureCenter'
 import { createHelpPage } from './ui/helpPage'
 
 const assetUrl = (fileName: string) => `${import.meta.env.BASE_URL}assets/${fileName}`
@@ -24,10 +22,22 @@ window.addEventListener('orientationchange', syncVisualViewport, { passive: true
 window.visualViewport?.addEventListener('resize', syncVisualViewport, { passive: true })
 window.visualViewport?.addEventListener('scroll', syncVisualViewport, { passive: true })
 
-document.documentElement.style.setProperty(
-  '--backplate-image',
-  `url("${assetUrl('mahjong-backplate.png')}")`,
-)
+document.documentElement.style.setProperty('--side-left', `url("${assetUrl('side-left.webp')}")`)
+document.documentElement.style.setProperty('--side-right', `url("${assetUrl('side-right.webp')}")`)
+
+/** Lobby URL from ?return= (http/https only); without it, go back in history (same as GD SLOT games). */
+const returnUrl = () => {
+  const url = new URLSearchParams(location.search).get('return')
+  return url && /^https?:\/\//.test(url) ? url : null
+}
+/** Back to the lobby: fade the shared GD music out first (the lobby continues the same track). */
+const goBack = () => {
+  const back = returnUrl()
+  const go = back ? () => location.assign(back) : history.length > 1 ? () => history.back() : () => location.assign('/')
+  const music = (window as { GDMusic?: { fadeOut(): Promise<void> } }).GDMusic
+  if (music) void music.fadeOut().finally(go)
+  else go()
+}
 
 registerClientCache()
 // Load textures on the main thread so the media service worker sees (and caches) every request.
@@ -58,10 +68,15 @@ const fitCanvas = () => {
   const height = viewport?.height ?? window.innerHeight
   const tall = height / width >= GAME_HEIGHT / GAME_WIDTH
   const logicalHeight = tall ? Math.round(GAME_WIDTH * height / width) : GAME_HEIGHT
-  mount.style.width = `${Math.round(tall ? width : height * GAME_WIDTH / GAME_HEIGHT)}px`
+  const shown = Math.round(tall ? width : height * GAME_WIDTH / GAME_HEIGHT)
+  mount.style.width = `${shown}px`
   mount.style.height = `${Math.round(height)}px`
+  document.documentElement.style.setProperty('--app-width', `${shown}px`)
   if (app.renderer.height !== logicalHeight) app.renderer.resize(GAME_WIDTH, logicalHeight)
   scene?.setViewHeight(logicalHeight)
+  // The GD 音源 button is DOM: --s scales it with the canvas, --top follows the scene's header offset.
+  mount.style.setProperty('--s', String(shown / GAME_WIDTH))
+  mount.style.setProperty('--top', String(scene?.y ?? 0))
 }
 fitCanvas()
 window.addEventListener('resize', fitCanvas, { passive: true })
@@ -80,9 +95,9 @@ try {
   fitCanvas()
   // Dev-only handle for QA in the browser console (stripped from production builds).
   if (import.meta.env.DEV) Object.assign(window, { __slot: scene, __app: app })
-  createFeatureCenter(mount)
   const help = createHelpPage()
   scene.onHelp = help.open
+  scene.onBack = goBack
   // Stage 2: feature-screen art streams in behind the running game, then everything is cached.
   void loadDeferredSkin().then(() => seedClientCache([
     ...skinUrls(),

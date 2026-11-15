@@ -254,6 +254,10 @@ export class GameScene extends Container {
   private readonly modalLayer = new Container()
   /** Opens the 玩法說明 page (set by main.ts). */
   onHelp?: () => void
+  /** Back to the lobby (set by main.ts). */
+  onBack?: () => void
+  /** 返回、說明（畫布）；音源鈕是 DOM，一起顯示／隱藏 */
+  private headerButtons: Container[] = []
   /** Replaces the balance row and buttons during Free Spins (reference: large REMAINING panel). */
   private readonly freePanel = new Container()
   private readonly panel: Sprite
@@ -275,24 +279,20 @@ export class GameScene extends Container {
     const waysBar = new Sprite(textures.bar_ways)
     waysBar.setSize(GAME_WIDTH, 50)
     waysBar.y = 2
-    // The Chinese title (1024 路中奖组合) is much longer than 1024 WAYS: size it by height instead.
-    const ways = LANG === 'zh' ? skinSprite('title_ways', undefined, 25) : skinSprite('title_ways', 128)
+    // The Chinese title (1024 路中奖组合) is much longer than 1024 WAYS: size it by height instead
+    // (22 leaves room for the GD 返回／音源／說明 buttons on either side).
+    const ways = LANG === 'zh' ? skinSprite('title_ways', undefined, 22) : skinSprite('title_ways', 128)
     ways.position.set(GAME_WIDTH / 2, 27)
     const multBar = new Sprite(textures.bar_mult)
     multBar.setSize(GAME_WIDTH, 64)
     multBar.y = 50
     this.addChild(waysBar, ways, multBar)
-    // 玩法說明 entry (PDF 4.1 PAYTABLE / RULES), top-left of the 1024 WAYS bar.
-    const help = new Container()
-    help.position.set(26, 27)
-    help.addChild(new Graphics().circle(0, 0, 15).fill({ color: '#3a0d09', alpha: .85 }).stroke({ color: '#e2b04f', width: 2 }))
-    const helpMark = new Text({ text: '?', style: { fontFamily: 'Arial Black', fontSize: 18, fill: '#ffe08a' } })
-    helpMark.anchor.set(.5)
-    help.addChild(helpMark)
-    help.eventMode = 'static'
-    help.cursor = 'pointer'
-    help.on('pointertap', () => { this.audio.uiClick(); this.onHelp?.() })
-    this.addChild(help)
+    // GD SLOT 共通上方功能鍵（同財神）：左上返回大廳，右上音源（DOM，style.css .gd-audio-btn）與玩法說明。
+    this.headerButtons = [
+      this.headerButton(34, '‹', () => this.onBack?.()),
+      this.headerButton(GAME_WIDTH - 34, '?', () => this.onHelp?.()),
+    ]
+    this.addChild(...this.headerButtons)
     BASE_STEPS.forEach((_, index) => {
       const sprite = skinSprite('mult_x1', undefined, 42)
       sprite.position.set(70 + index * 97, 82)
@@ -333,6 +333,28 @@ export class GameScene extends Container {
     this.freePanel.visible = false
     this.addChild(this.freePanel, this.modalLayer)
     this.updateStatus()
+  }
+
+  /**
+   * GD SLOT 共通按鈕（返回、說明、音源三顆一樣）：外徑 40、邊線 2、金框 70%、深色底，放在 1024 WAYS 列上。
+   */
+  private headerButton(x: number, mark: string, onPress: () => void) {
+    const button = new Container()
+    button.position.set(x, 27)
+    button.addChild(new Graphics().circle(0, 0, 20).fill({ color: '#1e1206', alpha: .82 }).circle(0, 0, 19).stroke({ color: '#e2b04f', width: 2, alpha: .7 }))
+    const text = new Text({ text: mark, style: { fontFamily: 'Arial', fontWeight: '700', fontSize: 22, fill: '#f2e6cf' } })
+    text.anchor.set(.5)
+    button.addChild(text)
+    button.eventMode = 'static'
+    button.cursor = 'pointer'
+    button.on('pointertap', () => { this.audio.uiClick(); onPress() })
+    return button
+  }
+
+  /** 免費遊戲中收起上方功能鍵（返回、音源、說明），同 GD SLOT。 */
+  private setHeaderVisible(on: boolean) {
+    for (const button of this.headerButtons) button.visible = on
+    document.querySelector('[data-gd-audio]')?.classList.toggle('hidden', !on)
   }
 
   /**
@@ -650,6 +672,7 @@ export class GameScene extends Container {
     this.freeGameWin = 0
     // The board that triggered the feature comes back when Free Spins end.
     this.baseBoard = this.reels.snapshot()
+    this.setHeaderVisible(false)
     this.audio.playMusic(true)
     // Feature-screen art streams in after start-up; wait for it if it is still on its way.
     whenDeferredReady(() => this.showFreeSpinsWon())
@@ -799,6 +822,7 @@ export class GameScene extends Container {
   /** TOTAL WIN (reference): gold screen, amount counts up ~1.8 s over a 胡, then COLLECT appears. */
   private finishFreeGame() {
     const total = this.freeGameWin
+    this.setHeaderVisible(true)
     this.audio.playMusic(false)
     whenDeferredReady(() => {
       const screen = this.openScreen('gold')
