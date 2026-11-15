@@ -1,8 +1,8 @@
 import { ASSET_VERSION } from './assetVersion'
-console.info(`[MJW] build ${ASSET_VERSION}`)
+console.info(`[Nobunaga] build ${ASSET_VERSION}`)
 
 /** Must match MEDIA_CACHE in public/sw.js. */
-const MEDIA_CACHE = `mjw-media-${ASSET_VERSION}`
+const MEDIA_CACHE = `nbg-media-${ASSET_VERSION}`
 
 /** Registers the media cache worker (production only; dev keeps plain network loading). */
 export function registerClientCache() {

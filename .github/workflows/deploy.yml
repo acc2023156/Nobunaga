@@ -1,4 +1,4 @@
-name: Deploy Mahjong Fortune to GitHub Pages
+name: Deploy Nobunaga to GitHub Pages
 
 on:
   push:

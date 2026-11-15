@@ -1,15 +1,15 @@
 /*
- * Mahjong Ways client cache (service worker).
+ * Nobunaga client cache (service worker).
  *
  * - Images and audio under assets/skin/ and assets/pgsoft-reference/ are cache-first: they only
  *   change when ASSET_VERSION (src/game/assetVersion.ts) is bumped, which re-registers this
  *   worker as sw.js?v=<version> and drops the previous cache.
  * - HTML and hashed JS/CSS are left to the network/HTTP cache so new deploys apply at once.
- * - All games share the acc2023156.github.io origin, so every cache name carries the "mjw-"
- *   prefix and only mjw- caches are ever deleted here.
+ * - All games share the acc2023156.github.io origin, so every cache name carries the "nbg-"
+ *   prefix and only nbg- caches are ever deleted here.
  */
 const VERSION = new URL(self.location.href).searchParams.get('v') || 'dev'
-const PREFIX = 'mjw-'
+const PREFIX = 'nbg-'
 const MEDIA_CACHE = `${PREFIX}media-${VERSION}`
 const SCOPE_PATH = new URL(self.registration.scope).pathname
 const MEDIA_PATHS = ['assets/skin/', 'assets/pgsoft-reference/'].map((path) => SCOPE_PATH + path)
