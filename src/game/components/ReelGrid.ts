@@ -1,9 +1,9 @@
-import { AnimatedSprite, BlurFilter, Container, Graphics, Rectangle, Sprite, Texture } from 'pixi.js'
+import { AnimatedSprite, BlurFilter, ColorMatrixFilter, Container, Graphics, Rectangle, Sprite, Texture } from 'pixi.js'
 import {
   PAYING_SYMBOLS, REEL_COLUMNS, REEL_ROWS,
   ReelStrips, SYMBOL_PAYS, multiplierForTumble, type CellState, type PayingSymbolId,
 } from '../config'
-import { dustDotTexture, GLYPHS, skin, softGlowTexture } from '../skin'
+import { dustDotTexture, GLYPHS, GOLD_INK, GOLD_PIECES, PICTURE_PIECES, PIECES, skin, softGlowTexture } from '../skin'
 
 export type ReelEvent = 'reelStop' | 'scatter' | 'nearMiss' | 'highlight' | 'flip' | 'wild' | 'dropStart' | 'drop'
 
@@ -39,6 +39,14 @@ const TILE_CENTER_Y = (94 - 2) * ART_SCALE
 /** Centre of the WILD crest in the cell (the WILD lettering sits over its lower part). */
 const WILD_CREST_Y = 42
 const PICTURE_SYMBOLS: ReadonlySet<string> = new Set(['fa', 'zhong', 'bai'])
+/** Piece textures are imported at 2× the 159-wide tile layout; scale any of them to the cell. */
+const tileScale = (texture: Texture) => ART_SCALE * 159 / texture.width
+/** Black brush lettering → gold, for the dark pieces (antique wood, black maki-e). */
+const goldInk = (() => {
+  const f = new ColorMatrixFilter()
+  f.matrix = [-.55, 0, 0, 0, 1, 0, -.55, 0, 0, .82, 0, 0, -.55, 0, .38, 0, 0, 0, 1, 0]
+  return f
+})()
 const PITCH_Y = 89.5
 const GRID_X = (BOARD_WIDTH - (PITCH_X * (REEL_COLUMNS - 1) + CELL_WIDTH)) / 2
 const GRID_Y = 24
@@ -162,7 +170,7 @@ export class ReelGrid extends Container {
     view.tile = new Sprite(skin().tile_white)
     view.tile.anchor.set(.5)
     view.tile.position.set(TILE_CENTER_X, TILE_CENTER_Y)
-    view.tile.scale.set(ART_SCALE)
+    view.tile.scale.set(tileScale(view.tile.texture))
     view.ingot = new Sprite(skin().ingot)
     view.ingot.anchor.set(.5)
     // WILD: round 織田木瓜 crest filling the cell, the WILD lettering across its lower part.
@@ -255,22 +263,26 @@ export class ReelGrid extends Container {
     view.frame.visible = false
     view.glow.visible = false
     view.glyph.visible = true
-    view.tile.texture = state.gold ? textures.tile_gold : textures.tile_white
-    view.tile.scale.set(ART_SCALE)
-    // WILD and the 胡 scatter sit directly on the felt, without a white tile.
-    view.tile.visible = state.symbol !== 'wild' && state.symbol !== 'scatter'
-    view.ingot.visible = state.symbol === 'wild'
+    const pieceName = state.symbol === 'scatter' ? null : state.gold ? GOLD_PIECES[col] : PIECES[state.symbol]
+    if (pieceName) view.tile.texture = textures[pieceName]
+    view.tile.scale.set(tileScale(view.tile.texture))
+    // The Noh-mask scatter sits directly on the board, without a piece.
+    view.tile.visible = pieceName !== null
+    view.ingot.visible = false
     view.aura.visible = state.symbol === 'scatter'
     view.twinkles.visible = state.symbol === 'wild'
+    view.glyph.filters = pieceName && GOLD_INK.has(pieceName) ? [goldInk] : []
     if (state.symbol === 'wild') {
+      // The crest is part of the WILD piece; the WILD lettering sits along its lower edge.
       view.glyph.texture = textures.text_wild
-      this.fitGlyph(view.glyph, 72, 30, WILD_CREST_Y + 30)
+      this.fitGlyph(view.glyph, 62, 22, 74)
       return
     }
     view.glyph.texture = textures[GLYPHS[state.symbol]]
+    // Picture pieces carry their picture; on a gold piece the drawn picture goes on top.
+    view.glyph.visible = !(PICTURE_PIECES.has(state.symbol) && !state.gold)
     if (state.symbol === 'scatter') this.fitGlyph(view.glyph, 80, 90, CELL_HEIGHT / 2 - 1)
-    // Picture pieces (天守 兜 鐵炮) fill more of the piece than the two-character brush pieces.
-    else if (PICTURE_SYMBOLS.has(state.symbol)) this.fitGlyph(view.glyph, 64, state.gold ? 58 : 66, state.gold ? 41 : 45)
+    else if (PICTURE_SYMBOLS.has(state.symbol)) this.fitGlyph(view.glyph, 64, 58, 41)
     else this.fitGlyph(view.glyph, 52, state.gold ? 58 : 64, state.gold ? 40 : 42)
   }
 
@@ -886,21 +898,22 @@ export class ReelGrid extends Container {
         if (gold) {
           // Original gold-tile frames: the gold tile turns to its glowing edge.
           if (frameChanged && t < .6) {
-            const goldFrames = skin().frames.goldturn
             const index = Math.min(2, Math.floor(t / .6 * 3))
-            view.tile.texture = goldFrames[index]
-            view.tile.scale.set(CELL_HEIGHT * 1.02 / goldFrames[0].height)
-            view.glyph.visible = index === 0
+            // The gold piece turns edge-on (its glow halo is already behind it).
+            const base = tileScale(view.tile.texture)
+            view.tile.scale.set(base * (1 - index * .42), base)
+            view.glyph.visible = index === 0 && view.glyph.visible
             view.glyph.scale.x = view.glyph.scale.y * (1 - index * .3)
           }
           view.alpha = t < .6 ? 1 : Math.max(.01, 1 - (t - .6) / .4)
           continue
         }
         if (frameChanged && t < .6) {
-          view.tile.texture = turnFrames[frame]
-          view.tile.scale.set(ART_SCALE)
+          // Turn the piece itself edge-on (the generated turn sheet was the old wooden piece).
+          const base = tileScale(view.tile.texture)
+          view.tile.scale.set(base * Math.max(.06, 1 - frame / (turnFrames.length - 1)), base)
           // Keep the face glyph on the shrinking front face for the first frames, then hide it.
-          view.glyph.visible = frame < 3
+          view.glyph.visible = frame < 3 && view.glyph.visible
           view.glyph.scale.x = view.glyph.scale.y * (1 - frame * .14)
           view.glyph.x = CELL_WIDTH / 2 + frame * 3
         }

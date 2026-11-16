@@ -18,9 +18,20 @@ const PAYTABLE: [string, string, [number, number, number]][] = [
   ['glyph_suo2', '步兵', [10, 5, 2]],
 ]
 
-const tile = (glyph: string, gold = false) =>
-  `<span class="hp-tile${gold ? ' gold' : ''}"><img src="${art(gold ? 'tile_gold' : 'tile_white')}" alt=""><img class="g" src="${art(glyph)}" alt=""></span>`
-const wild = `<span class="hp-wild"><img class="ingot" src="${art('ingot')}" alt=""><img class="word" src="${art('text_wild')}" alt="WILD"></span>`
+/** The piece each symbol sits on (see PIECES in game/skin.ts); picture pieces carry their art. */
+const PIECE: Record<string, string> = {
+  glyph_fa: 'piece_fa', glyph_zhong: 'piece_zhong', glyph_bai: 'piece_bai', glyph_wan8: 'piece_wan8',
+  glyph_tong5: 'piece_tong5', glyph_suo5: 'piece_suo5', glyph_tong2: 'piece_tong2', glyph_suo2: 'piece_suo2',
+}
+const PICTURE = new Set(['glyph_fa', 'glyph_zhong', 'glyph_bai'])
+const DARK = new Set(['glyph_suo2'])
+const tile = (glyph: string, gold = false) => {
+  const lettering = gold || !PICTURE.has(glyph)
+  const ink = !gold && DARK.has(glyph) ? ' ink-gold' : ''
+  return `<span class="hp-tile${gold ? ' gold' : ''}"><img src="${art(gold ? 'piece_gold_1' : PIECE[glyph])}" alt="">${
+    lettering ? `<img class="g${ink}" src="${art(glyph)}" alt="">` : ''}</span>`
+}
+const wild = `<span class="hp-wild"><img class="piece" src="${art('piece_wild')}" alt=""><img class="word" src="${art('text_wild')}" alt="WILD"></span>`
 const hu = `<img class="hp-hu" src="${art('glyph_hu')}" alt="能面">`
 const mult = (values: number[]) => `<div class="hp-mults">${values.map((v) => `<img src="${art(`mult_x${v}`)}" alt="x${v}">`).join('')}</div>`
 

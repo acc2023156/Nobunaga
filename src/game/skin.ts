@@ -12,6 +12,11 @@ const CORE_NAMES = [
   'msg_scatter', 'msg_ways', 'msg_free_x10', 'msg_gold', 'msg_x5', 'title_ways', 'label_win', 'label_total_win',
   'coin', 'coin_side', 'star',
   'icon_turbo_off', 'icon_turbo_on', 'icon_plus', 'icon_play',
+  // Hand-made shogi pieces (art/symbols, imported by scripts/import-pieces.py at 2× the tile size).
+  'piece_fa', 'piece_zhong', 'piece_bai', 'piece_wild', 'piece_wan8', 'piece_tong5', 'piece_suo5',
+  'piece_tong2', 'piece_suo2', 'piece_gold_1', 'piece_gold_2', 'piece_gold_3',
+  // BUY FEATURE disc (same art as GD SLOT 財神).
+  'buy_button',
 ] as const
 /** Only used by the Free Spins / Total Win / Big Win screens (the largest images). */
 const DEFERRED_NAMES = [
@@ -184,6 +189,24 @@ export const GLYPHS: Record<Exclude<SymbolId, 'wild'>, SkinName> = {
   scatter: 'glyph_hu', fa: 'glyph_fa', zhong: 'glyph_zhong', bai: 'glyph_bai', wan8: 'glyph_wan8',
   tong5: 'glyph_tong5', suo5: 'glyph_suo5', tong2: 'glyph_tong2', suo2: 'glyph_suo2',
 }
+
+/**
+ * The wooden piece under each symbol. 天守 / 兜 / 鐵炮 and the WILD crest are complete pieces
+ * (the picture is part of the wood); the brush-script symbols are lettered on their own wood.
+ */
+export const PIECES: Record<Exclude<SymbolId, 'scatter'>, SkinName> = {
+  wild: 'piece_wild', fa: 'piece_fa', zhong: 'piece_zhong', bai: 'piece_bai', wan8: 'piece_wan8',
+  tong5: 'piece_tong5', suo5: 'piece_suo5', tong2: 'piece_tong2', suo2: 'piece_suo2',
+}
+/** Symbols whose piece art already carries the picture (no glyph drawn on top unless gold). */
+export const PICTURE_PIECES: ReadonlySet<SymbolId> = new Set(['fa', 'zhong', 'bai', 'wild'])
+/**
+ * Gold piece per reel (gold symbols only land on reels 2–4): one finish each, for comparison.
+ * The lacquer-black maki-e piece is dark, so lettering on it is drawn in gold (see GOLD_INK).
+ */
+export const GOLD_PIECES: SkinName[] = ['piece_gold_1', 'piece_gold_1', 'piece_gold_2', 'piece_gold_3', 'piece_gold_1']
+/** Pieces too dark for black brush lettering: the lettering is recoloured gold on these. */
+export const GOLD_INK: ReadonlySet<SkinName> = new Set(['piece_suo2', 'piece_gold_3'])
 
 /** Sprite-font number (gold or silver digits from the reference atlas), centred on its origin. */
 export class SpriteNumber extends Container {

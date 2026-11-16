@@ -1,6 +1,6 @@
 import { Container, Graphics, Text } from 'pixi.js'
 
-function money(value: number) {
+export function money(value: number) {
   return `¥${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 }
 

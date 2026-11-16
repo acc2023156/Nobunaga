@@ -25,6 +25,37 @@ window.visualViewport?.addEventListener('scroll', syncVisualViewport, { passive:
 document.documentElement.style.setProperty('--side-left', `url("${assetUrl('side-left.webp')}")`)
 document.documentElement.style.setProperty('--side-right', `url("${assetUrl('side-right.webp')}")`)
 
+/**
+ * BUY FEATURE confirm dialog (same as GD SLOT): gold-edged card with the Noh mask on top,
+ * BUY FEATURE title, the price line and 購買 / 取消.
+ */
+const confirmDialog = (text: string, yes: string, no: string) => new Promise<boolean>((resolve) => {
+  const box = document.createElement('div')
+  box.className = 'overlay confirm'
+  const card = document.createElement('div')
+  card.className = 'confirm-card'
+  const logo = document.createElement('img')
+  logo.src = skinUrl('skin/glyph_hu.webp')
+  logo.alt = ''
+  const title = document.createElement('h3')
+  title.textContent = 'BUY FEATURE'
+  const message = document.createElement('p')
+  message.textContent = text
+  const row = document.createElement('div')
+  row.className = 'overlay-actions'
+  for (const [label, value] of [[yes, true], [no, false]] as const) {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.textContent = label
+    if (!value) button.className = 'secondary'
+    button.onclick = () => { box.remove(); resolve(value) }
+    row.appendChild(button)
+  }
+  card.append(logo, title, message, row)
+  box.appendChild(card)
+  document.querySelector('#app')!.appendChild(box)
+})
+
 /** Lobby URL from ?return= (http/https only); without it, go back in history (same as GD SLOT games). */
 const returnUrl = () => {
   const url = new URLSearchParams(location.search).get('return')
@@ -98,6 +129,7 @@ try {
   const help = createHelpPage()
   scene.onHelp = help.open
   scene.onBack = goBack
+  scene.onConfirm = confirmDialog
   // Stage 2: feature-screen art streams in behind the running game, then everything is cached.
   void loadDeferredSkin().then(() => seedClientCache([
     ...skinUrls(),

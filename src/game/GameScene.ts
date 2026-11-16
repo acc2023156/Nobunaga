@@ -1,7 +1,7 @@
-import { AnimatedSprite, Container, Graphics, Sprite, Text, type Texture } from 'pixi.js'
+import { AnimatedSprite, ColorMatrixFilter, Container, Graphics, Sprite, Text, type Texture } from 'pixi.js'
 import { BOARD_HEIGHT, ReelGrid } from './components/ReelGrid'
 import { SpinControls } from './components/SpinControls'
-import { StatusPanel } from './components/StatusPanel'
+import { money, StatusPanel } from './components/StatusPanel'
 import { AudioEngine, IDLE_LINES } from './AudioEngine'
 import { freeSpinsForScatters, GAME_HEIGHT, GAME_WIDTH } from './config'
 import { LANG, skin, skinSprite, softGlowTexture, SpriteNumber, whenDeferredReady, type SkinName } from './skin'
@@ -9,6 +9,8 @@ import { LANG, skin, skinSprite, softGlowTexture, SpriteNumber, whenDeferredRead
 const BOARD_Y = 112
 const PLAQUE_Y = 535
 const BASE_STEPS = [1, 2, 3, 5] as const
+/** BUY FEATURE price: this many times the current bet (same as GD SLOT 財神). */
+const BUY_PRICE_X = 100
 const FREE_STEPS = [2, 4, 6, 10] as const
 const INACTIVE_TINT = 0x7a3a22
 const IDLE_MESSAGES: SkinName[] = ['msg_ways', 'msg_x5', 'msg_gold', 'msg_scatter', 'msg_free_x10']
@@ -258,6 +260,13 @@ export class GameScene extends Container {
   onBack?: () => void
   /** 返回、說明（畫布）；音源鈕是 DOM，一起顯示／隱藏 */
   private headerButtons: Container[] = []
+  /** BUY FEATURE disc (Noh mask), under the AUTO button; hidden during Free Spins. */
+  private buyButton?: Container
+  /** A BUY FEATURE confirm dialog is open. */
+  private buying = false
+  private readonly greyFilter = (() => { const f = new ColorMatrixFilter(); f.desaturate(); return f })()
+  /** Confirm dialog (set by main.ts, DOM like GD SLOT); resolves true on 購買. */
+  onConfirm?: (text: string, yes: string, no: string) => Promise<boolean>
   /** Replaces the balance row and buttons during Free Spins (reference: large REMAINING panel). */
   private readonly freePanel = new Container()
   private readonly panel: Sprite
@@ -324,10 +333,12 @@ export class GameScene extends Container {
       decreaseBet: () => { this.audio.button(); this.changeBet(-5) },
       increaseBet: () => { this.audio.button(); this.changeBet(5) },
       toggleTurbo: () => { this.audio.button(); this.turbo = !this.turbo; this.controls.setTurbo(this.turbo) },
-      toggleAuto: () => { this.audio.button(); this.toggleAuto() },
+      toggleAuto: () => { this.audio.button(); this.toggleAuto(); this.refreshBuy() },
     })
     this.controls.position.set(0, 620)
     this.addChild(this.controls)
+    this.buyButton = this.createBuyButton()
+    this.controls.addChild(this.buyButton)
     // Plaque above the balance row and buttons so its payout coins fall over them (reference).
     this.addChild(this.plaque)
     this.freePanel.visible = false
@@ -354,6 +365,7 @@ export class GameScene extends Container {
   /** 免費遊戲中收起上方功能鍵（返回、音源、說明），同 GD SLOT。 */
   private setHeaderVisible(on: boolean) {
     for (const button of this.headerButtons) button.visible = on
+    if (this.buyButton) this.buyButton.visible = on
     document.querySelector('[data-gd-audio]')?.classList.toggle('hidden', !on)
   }
 
@@ -407,6 +419,7 @@ export class GameScene extends Container {
       return
     }
     this.spinning = true
+    this.refreshBuy()
     this.cancelIdleVoices()
     if (this.auto && !freeMode) {
       // Reference: the counter on the SPIN button ticks down shortly after each spin starts.
@@ -545,6 +558,7 @@ export class GameScene extends Container {
       this.autoTimer = undefined
     }
     this.controls.setAuto(false)
+    this.refreshBuy()
     if (this.freeSpinsRemaining === 0) this.controls.setCounter(null)
   }
 
@@ -622,6 +636,65 @@ export class GameScene extends Container {
 
   private updateStatus() {
     this.status.setValues(this.balance, this.bet, this.win)
+    this.refreshBuy()
+  }
+
+  /**
+   * BUY FEATURE (GD SLOT 財神): a gold-rimmed red disc with the Noh mask, BUY lettered across
+   * its lower edge. Sits under the AUTO button in the control row (moves with it on tall screens).
+   */
+  private createBuyButton() {
+    const button = new Container()
+    button.position.set(GAME_WIDTH - 40, 102)
+    const disc = new Sprite(skin().buy_button)
+    disc.anchor.set(.5)
+    disc.scale.set(58 / disc.texture.width)
+    const mask = new Sprite(skin().glyph_hu)
+    mask.anchor.set(.5)
+    mask.scale.set(Math.min(40 / mask.texture.width, 44 / mask.texture.height))
+    mask.y = -3
+    const label = new Text({ text: 'BUY', style: {
+      fontFamily: 'Arial Black, Arial', fontSize: 12, fill: '#ffe9a8', stroke: { color: '#3a0800', width: 3 }, letterSpacing: 1,
+    } })
+    label.anchor.set(.5)
+    label.y = 20
+    button.addChild(disc, mask, label)
+    button.eventMode = 'static'
+    button.cursor = 'pointer'
+    button.on('pointertap', () => void this.buyFeature())
+    return button
+  }
+
+  /** Greyed (desaturated) and not clickable while spinning, during features, or when it cannot be paid. */
+  private refreshBuy() {
+    const button = this.buyButton
+    if (!button) return
+    const on = !this.spinning && !this.auto && this.freeSpinsRemaining === 0 &&
+      this.modalLayer.children.length === 0 && this.balance >= this.bet * BUY_PRICE_X
+    button.filters = on ? [] : [this.greyFilter]
+    button.eventMode = on ? 'static' : 'none'
+  }
+
+  /** BUY FEATURE: confirm, pay bet × 100, then Free Spins start as if 3 scatters had landed. */
+  private async buyFeature() {
+    const price = this.bet * BUY_PRICE_X
+    if (this.buying || this.spinning || this.auto || this.freeSpinsRemaining > 0 || this.modalLayer.children.length) return
+    this.audio.button()
+    if (this.balance < price) { this.plaque.showNote('INSUFFICIENT CREDIT'); return }
+    // One dialog at a time (a double tap must not open two and buy twice).
+    this.buying = true
+    let ok = true
+    try {
+      if (this.onConfirm) ok = await this.onConfirm(`以總押注 ${money(this.bet)} 購買免費遊戲，需要 ${money(price)}`, '購買', '取消')
+    } finally {
+      this.buying = false
+    }
+    if (!ok || this.spinning || this.freeSpinsRemaining > 0 || this.balance < price) return
+    this.cancelIdleVoices()
+    this.balance -= price
+    this.win = 0
+    this.updateStatus()
+    this.startFreeGame(3)
   }
 
   private setMultiplier(value: number, freeMode = false) {

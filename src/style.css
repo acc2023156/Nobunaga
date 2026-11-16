@@ -78,6 +78,28 @@ canvas {
 .gd-audio-btn.off { opacity: .65; }
 .gd-audio-btn.hidden { visibility: hidden; }
 
+/* BUY FEATURE 確認框（同 GD SLOT）：金邊卡片、上方能面、兩個按鈕並排；寬度跟著遊戲縮放 --s */
+.overlay {
+  position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; color: #ffe9b0; font: 700 16px/1.6 Arial, sans-serif; letter-spacing: 1px; text-shadow: 0 2px 4px #0008;
+}
+.overlay p { margin: 0; }
+.overlay.confirm { background: rgba(0, 0, 0, .72); }
+.confirm-card {
+  box-sizing: border-box; width: min(90%, calc(var(--s, 1) * 390px)); padding: 18px 20px 20px; border-radius: 18px; border: 2px solid #e2b04f;
+  background: radial-gradient(circle at 50% 0%, #6a2410, #1a0907 72%);
+  box-shadow: 0 0 0 4px #0006, 0 0 24px rgba(226, 176, 79, .45), inset 0 1px #fff3;
+}
+.confirm-card img { display: block; width: 72%; max-height: 90px; object-fit: contain; margin: -6px auto 10px; filter: drop-shadow(0 4px 8px #000a) drop-shadow(0 0 10px #ff8a2a88); }
+.confirm-card h3 { margin: 0 0 8px; color: #ffd46b; font: 900 18px/1.2 Arial, sans-serif; letter-spacing: 2px; }
+.confirm-card p { color: #ffe9b0; font-size: 15px; }
+.overlay-actions { display: flex; gap: 14px; justify-content: center; }
+.overlay-actions button {
+  flex: 1; margin-top: 18px; min-width: 96px; padding: 10px 26px; border: 2px solid #ffd366; border-radius: 10px;
+  background: #6a2a12; color: #ffe790; font: 700 16px Arial, sans-serif; cursor: pointer;
+}
+.overlay-actions button.secondary { background: #2a2a2a; border-color: #8a8a8a; color: #ddd; }
+
 /* Portrait browsers have a much wider visible ratio than the game artwork.
    Fill the live visual viewport so browser bars never reveal the side backdrop. */
 @media (orientation: portrait) {
